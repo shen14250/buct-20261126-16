@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "kg-triple-extraction-result-v1",
+  "title": "实体关系三元组抽取 result.json 结构",
+  "type": "object",
+  "required": ["case_id", "status", "output_contract", "triples", "entities", "uncertainty", "change_log"],
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "description": "来自输入 case.json 的 case_id，原样回填"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["success", "partial", "failed"],
+      "description": "处理状态"
+    },
+    "output_contract": {
+      "type": "object",
+      "description": "声明本任务要求的输出字段及含义"
+    },
+    "triples": {
+      "type": "array",
+      "description": "抽取出的三元组，每条附原文句子证据",
+      "items": {
+        "type": "object",
+        "required": ["id", "head", "relation", "tail", "evidence"],
+        "properties": {
+          "id": {"type": "string", "description": "三元组唯一编号，如 T001"},
+          "head": {"type": "string", "description": "头实体 id"},
+          "relation": {
+            "type": "string",
+            "enum": ["使用", "属于", "验证", "对比"],
+            "description": "关系限定为四类之一"
+          },
+          "tail": {"type": "string", "description": "尾实体 id"},
+          "head_mention": {"type": "string", "description": "头实体在证据句中的原始表述"},
+          "tail_mention": {"type": "string", "description": "尾实体在证据句中的原始表述"},
+          "direction": {"type": "string", "description": "头到尾的方向说明"},
+          "evidence": {"type": "string", "description": "原文句子原样引用"},
+          "sentence_id": {"type": "string", "description": "证据句位置"}
+        }
+      }
+    },
+    "entities": {
+      "type": "array",
+      "description": "文本中真实出现的实体，已合并别名",
+      "items": {
+        "type": "object",
+        "required": ["id", "mentions"],
+        "properties": {
+          "id": {"type": "string", "description": "实体唯一编号"},
+          "mentions": {"type": "array", "items": {"type": "string"}, "description": "全部原始表述"},
+          "first_sentence_id": {"type": "string", "description": "首次出现的句子位置"}
+        }
+      }
+    },
+    "uncertainty": {
+      "type": "array",
+      "items": {"type": "object"},
+      "description": "方向或指代有歧义、无法确定是否建边的条目及原因"
+    },
+    "change_log": {
+      "type": "array",
+      "items": {"type": "object"},
+      "description": "关键取舍记录，如别名合并、三元组去重"
+    }
+  },
+  "examples": [
+    {
+      "case_id": "demo-16",
+      "status": "success",
+      "output_contract": {"triples": "三元组数组，含 head/relation/tail/evidence", "entities": "实体数组"},
+      "triples": [
+        {
+          "id": "T001",
+          "head": "E1",
+          "relation": "使用",
+          "tail": "E2",
+          "head_mention": "本文方法",
+          "tail_mention": "随机森林",
+          "direction": "E1 -> E2",
+          "evidence": "本文方法使用随机森林作为分类器。",
+          "sentence_id": "s3"
+        }
+      ],
+      "entities": [
+        {"id": "E1", "mentions": ["本文方法"], "first_sentence_id": "s1"},
+        {"id": "E2", "mentions": ["随机森林"], "first_sentence_id": "s3"}
+      ],
+      "uncertainty": [],
+      "change_log": [{"action": "merge_alias", "detail": "随机森林 与 RF 合并为 E2"}]
+    }
+  ]
+}
